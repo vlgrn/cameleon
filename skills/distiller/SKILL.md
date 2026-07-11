@@ -15,16 +15,21 @@ A candidate must be a **workflow**, not a topic. Test each cluster against:
 
 Reject clusters that are: one-off debugging, open-ended brainstorming, generic Q&A, or tasks whose entire content changes each time.
 
-Minimum occurrences: **3** sessions. Two similar sessions is a coincidence; three is a pattern.
+**Explicitly reject supervised iteration.** Recurring sessions where the user is looking at a live result and issuing small corrective instructions ("make the button bigger", "update the hours on the site") cluster deceptively well — same project, similar intent, Read→Edit sequences, plenty of occurrences. But there is nothing to amortize: the user *is* the spec, delivered interactively, and the next session needs no knowledge from previous ones beyond the codebase itself. Recurrence of **maintenance on the same artifact** is not a workflow. Litmus test: *if a distilled artifact existed, would the next session be meaningfully shorter or better?* If no → reject, no matter how many occurrences.
+
+**Hunt for transformation workflows.** The highest-value shape: the user provides an input artifact (uploaded or pasted template, document, data file) and the session produces a structured output from it (a JSON file with the right hints/fields, a filled DOCX, a config) following format rules. These pass the litmus test strongly — the format rules, field mappings, and hint conventions are exactly the re-explained context an artifact captures. They are *easy to miss* by intent clustering, because habitual workflows have terse, varied opening messages ("here's another one") precisely because the user has explained the process before. Cluster these by their **outputs** (`files_written`), not their openings.
+
+Minimum occurrences: **3** sessions. Two similar sessions is a coincidence; three is a pattern. Exception: a transformation workflow with a clear input→output shape may be surfaced at **2** occurrences, flagged as "early candidate", since these are exactly the workflows users most want captured.
 
 ## 2. Clustering heuristics
 
-Work from the compact records (`first_user_request`, `tool_sequence`, `project`, `n_turns`):
+Work from the compact records (`first_user_request`, `tool_sequence`, `files_written`, `project`, `n_turns`):
 
 1. **Intent similarity first.** Normalize the opening request mentally (strip names, dates, file paths) and compare the verb + object skeleton: "fill [FORM] with [DATA]", "draft outreach email to [TARGET]", "scaffold [COMPONENT] + test".
 2. **Tool sequence as confirmation.** Similar intents with wildly different tool sequences are probably different workflows. Compare the *order and kind* of tools (Read→Edit→Bash vs pure conversation), not exact counts.
 3. **Project as a soft signal.** Same-project recurrence suggests a project-scoped artifact; cross-project recurrence suggests the pattern is about the user's way of working (still emit project-scoped in MVP, but note it).
 4. **Name clusters by their invariant**, not their instances: "Swiss insurance DOCX filling", not "the SVA Zürich form from March".
+5. **Outputs over openings.** `files_written` often carries more signal than `first_user_request`: sessions that repeatedly produce the same kind of file (same name, same extension, same naming pattern — e.g. a `.json` hints file generated from an uploaded template) are one workflow even when their opening messages are short, varied, or content-free. Don't let a weak opening message kill a cluster with strong output similarity — and conversely, treat intent-only clusters whose outputs are scattered edits to existing app files with suspicion (likely supervised iteration, see §1).
 
 ## 3. Artifact decision table
 

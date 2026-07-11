@@ -19,7 +19,7 @@ Optional: if the user passed arguments ($ARGUMENTS), interpret them:
 - A number → override `--since` days (e.g. `/cameleon:scan 14`)
 - `--project` → add the `--project-only` flag to restrict to the current project's transcripts
 
-The script outputs a JSON array of compact session records: `{session_id, project, first_user_request, tool_sequence, n_turns, summary_hint}`.
+The script outputs a JSON array of compact session records: `{session_id, project, first_user_request, tool_sequence, files_written, n_turns, started_at, ended_at}`.
 
 If the script errors or returns an empty array, tell the user plainly (likely causes: no transcripts yet, non-default `~/.claude` location) and stop.
 
@@ -28,9 +28,14 @@ If the script errors or returns an empty array, tell the user plainly (likely ca
 Read the records and group sessions into recurring task patterns. Follow the clustering heuristics in the `cameleon:distiller` skill. Core signals:
 - Similar opening intent (`first_user_request`)
 - Similar tool sequences
+- Similar outputs (`files_written`) — often the strongest signal; habitual workflows have terse, varied opening messages, so cluster by what sessions *produce*, not just how they start
 - Same project is a supporting signal, not a requirement
 
-Discard clusters with fewer than **3** member sessions (minimum occurrence threshold). Discard clusters that are just generic conversation ("explain X", one-off debugging) — a good candidate is a *workflow*: a repeatable sequence with a recognizable shape and output.
+Discard clusters with fewer than **3** member sessions (minimum occurrence threshold; a clear input→output transformation workflow may surface at 2, flagged "early candidate"). Discard clusters that are just generic conversation ("explain X", one-off debugging) — a good candidate is a *workflow*: a repeatable sequence with a recognizable shape and output.
+
+Two filters from the distiller skill to apply deliberately:
+- **Reject supervised iteration**: recurring small edits to the same artifact where the user watches the result and dictates changes (e.g. routine website copy tweaks). High occurrence count, but a distilled artifact wouldn't make the next session shorter — the user's live instructions *are* the spec.
+- **Hunt transformation workflows**: user provides an input artifact (template, document, data file) → session produces a structured output (JSON with hints, filled form, config) under format rules. These are the top candidates even when their opening messages don't cluster.
 
 ## Step 3 — Rank and present
 

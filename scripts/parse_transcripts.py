@@ -26,6 +26,11 @@ from pathlib import Path
 MAX_REQUEST_CHARS_COMPACT = 280
 MAX_REQUEST_CHARS_FULL = 2000
 MAX_ACTIONS_FULL = 40
+MAX_FILES_WRITTEN = 8
+
+# Tools whose input names a file the session produced/modified. What a session
+# *outputs* is often a stronger clustering signal than its opening message.
+WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
 
 
 def claude_projects_dir() -> Path:
@@ -91,6 +96,7 @@ def parse_session_file(path: Path, full: bool):
     session_id = path.stem
     first_user_request = None
     tool_sequence = []
+    files_written = []
     actions = []  # full mode: brief assistant action notes
     n_turns = 0
     first_ts = None
@@ -141,6 +147,12 @@ def parse_session_file(path: Path, full: bool):
                 content = safe_get(msg, "content", default=ev.get("content"))
                 for tool_name, tool_input in extract_tool_uses(content):
                     tool_sequence.append(tool_name)
+                    if tool_name in WRITE_TOOLS and isinstance(tool_input, dict):
+                        fp = tool_input.get("file_path") or tool_input.get("notebook_path")
+                        if isinstance(fp, str) and fp:
+                            base = os.path.basename(fp)
+                            if base and base not in files_written and len(files_written) < MAX_FILES_WRITTEN:
+                                files_written.append(base)
                     if full and len(actions) < MAX_ACTIONS_FULL:
                         hint = ""
                         if isinstance(tool_input, dict):
@@ -161,6 +173,7 @@ def parse_session_file(path: Path, full: bool):
         "cwd": cwd,
         "first_user_request": (first_user_request or "")[:limit],
         "tool_sequence": tool_sequence if full else compress_sequence(tool_sequence),
+        "files_written": files_written,
         "n_turns": n_turns,
         "started_at": first_ts.isoformat() if first_ts else None,
         "ended_at": last_ts.isoformat() if last_ts else None,
