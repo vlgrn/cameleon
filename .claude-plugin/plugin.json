@@ -1,6 +1,6 @@
 {
   "name": "cameleon",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Mine your past Claude Code sessions, detect recurring workflows, and turn them into reusable agents, skills, or slash commands.",
   "author": {
     "name": "vlgrn",
